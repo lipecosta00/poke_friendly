@@ -32,6 +32,14 @@ import '../../features/pokemon/domain/usecases/get_pokemon_detail.dart'
 import '../../features/pokemon/domain/usecases/get_pokemon_list.dart' as _i445;
 import '../../features/pokemon/domain/usecases/search_pokemon.dart' as _i746;
 import '../../features/pokemon/domain/usecases/toggle_favorite.dart' as _i486;
+import '../../features/pokemon/presentation/bloc/favorites/favorites_bloc.dart'
+    as _i643;
+import '../../features/pokemon/presentation/bloc/pokemon_detail/pokemon_detail_bloc.dart'
+    as _i1043;
+import '../../features/pokemon/presentation/bloc/pokemon_list/pokemon_list_bloc.dart'
+    as _i186;
+import '../../features/pokemon/presentation/bloc/pokemon_search/pokemon_search_bloc.dart'
+    as _i169;
 import '../network/network_info.dart' as _i932;
 import '../network/network_info_impl.dart' as _i865;
 
@@ -75,6 +83,22 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i486.ToggleFavorite>(
       () => _i486.ToggleFavorite(gh<_i837.PokemonRepository>()),
+    );
+    gh.factory<_i1043.PokemonDetailBloc>(
+      () => _i1043.PokemonDetailBloc(
+        getPokemonDetail: gh<_i752.GetPokemonDetail>(),
+        toggleFavorite: gh<_i486.ToggleFavorite>(),
+        checkFavorite: gh<_i58.CheckFavorite>(),
+      ),
+    );
+    gh.factory<_i643.FavoritesBloc>(
+      () => _i643.FavoritesBloc(getFavorites: gh<_i415.GetFavorites>()),
+    );
+    gh.factory<_i169.PokemonSearchBloc>(
+      () => _i169.PokemonSearchBloc(searchPokemon: gh<_i746.SearchPokemon>()),
+    );
+    gh.factory<_i186.PokemonListBloc>(
+      () => _i186.PokemonListBloc(getPokemonList: gh<_i445.GetPokemonList>()),
     );
     return this;
   }
