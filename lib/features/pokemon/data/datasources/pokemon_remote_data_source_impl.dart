@@ -5,6 +5,7 @@ import 'package:poke_friendly/core/utils/constants.dart';
 import 'package:poke_friendly/features/pokemon/data/datasources/pokemon_remote_data_source.dart';
 import 'package:poke_friendly/features/pokemon/data/models/pokemon_list_response_model.dart';
 import 'package:poke_friendly/features/pokemon/data/models/pokemon_model.dart';
+import 'package:poke_friendly/features/pokemon/data/models/pokemon_sprites_model.dart';
 
 @LazySingleton(as: PokemonRemoteDataSource)
 class PokemonRemoteDataSourceImpl implements PokemonRemoteDataSource {
@@ -29,33 +30,32 @@ class PokemonRemoteDataSourceImpl implements PokemonRemoteDataSource {
           response.data!,
         );
 
-        // PokéAPI returns only URLs in list endpoint
-        // Fetch details in batches to avoid memory issues
-        const batchSize = 5;
+        // OPTIMIZED: Extract ID from URL and use default sprite
+        // This follows PokéAPI fair use policy: minimize requests!
+        // Only fetch full details when user clicks on a Pokemon
         final allPokemon = <PokemonModel>[];
 
-        for (var i = 0; i < listResponse.results.length; i += batchSize) {
-          final end = (i + batchSize < listResponse.results.length)
-              ? i + batchSize
-              : listResponse.results.length;
-          final batch = listResponse.results.sublist(i, end);
+        for (final result in listResponse.results) {
+          // Extract ID from URL: https://pokeapi.co/api/v2/pokemon/25/ -> 25
+          final id = _extractIdFromUrl(result.url);
 
-          final batchFutures = batch.map((result) async {
-            try {
-              final detailResponse = await dio.get<Map<String, dynamic>>(
-                result.url,
-              );
-              return PokemonModel.fromJson(
-                detailResponse.data!,
-              );
-            } catch (e) {
-              // If individual fetch fails, skip this Pokemon
-              return null;
-            }
-          }).toList();
+          // Create minimal model with default sprite (no extra request!)
+          final minimalModel = PokemonModel(
+            id: id,
+            name: result.name,
+            height: 0, // Will be loaded on detail view
+            weight: 0, // Will be loaded on detail view
+            sprites: PokemonSpritesModel(
+              frontDefault:
+                  'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/$id.png',
+              other: null,
+            ),
+            types: [], // Will be loaded on detail view
+            stats: [], // Will be loaded on detail view
+            abilities: [], // Will be loaded on detail view
+          );
 
-          final batchResults = await Future.wait(batchFutures);
-          allPokemon.addAll(batchResults.whereType<PokemonModel>());
+          allPokemon.add(minimalModel);
         }
 
         return allPokemon;
@@ -106,5 +106,17 @@ class PokemonRemoteDataSourceImpl implements PokemonRemoteDataSource {
     } catch (e) {
       throw ServerException('Unexpected error: $e');
     }
+  }
+
+  /// Extracts Pokemon ID from PokéAPI URL
+  /// Example: https://pokeapi.co/api/v2/pokemon/25/ -> 25
+  /// Handles both formats: with and without trailing slash
+  int _extractIdFromUrl(String url) {
+    final uri = Uri.parse(url);
+    final segments = uri.pathSegments.where((s) => s.isNotEmpty).toList();
+    // Path segments after filtering: ['api', 'v2', 'pokemon', '25']
+    // ID is always the last segment after 'pokemon'
+    final idString = segments.last;
+    return int.parse(idString);
   }
 }

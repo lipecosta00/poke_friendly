@@ -102,6 +102,7 @@ class _PokemonListPageState extends State<PokemonListPage> {
 
                     final pokemon = state.pokemonList[index];
                     return PokemonCard(
+                      key: ValueKey('pokemon-card-${pokemon.id}'),
                       pokemon: pokemon,
                       onTap: () => context.push('/pokemon/${pokemon.id}'),
                     );
