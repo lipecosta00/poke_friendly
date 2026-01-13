@@ -33,12 +33,12 @@ Future<void> configureDependencies() async {
       ),
     );
 
-    // Add logging interceptor in debug mode
+    // Add logging interceptor (minimal logging to improve performance)
     dio.interceptors.add(
       PrettyDioLogger(
-        requestHeader: true,
-        requestBody: true,
-        responseBody: true,
+        requestHeader: false,
+        requestBody: false,
+        responseBody: false,
         responseHeader: false,
         error: true,
         compact: true,

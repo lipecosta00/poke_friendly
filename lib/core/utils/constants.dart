@@ -5,8 +5,8 @@ class ApiConstants {
   static const String baseUrl = 'https://pokeapi.co/api/v2';
   static const String pokemonEndpoint = '/pokemon';
   static const int defaultLimit = 20;
-  static const int connectionTimeout = 10000; // 10 seconds
-  static const int receiveTimeout = 10000; // 10 seconds
+  static const int connectionTimeout = 8000; // 8 seconds
+  static const int receiveTimeout = 8000; // 8 seconds
 }
 
 /// Cache related constants
@@ -24,7 +24,7 @@ class CacheConstants {
 class PaginationConstants {
   PaginationConstants._();
 
-  static const int pageSize = 20;
+  static const int pageSize = 10;
   static const double scrollThreshold = 0.9; // Trigger pagination at 90% scroll
 }
 

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:injectable/injectable.dart';
 import 'package:poke_friendly/core/error/exceptions.dart';
@@ -10,18 +12,17 @@ class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
   @override
   Future<List<PokemonModel>> getCachedPokemonList() async {
     try {
-      final box = await Hive.openBox<dynamic>(CacheConstants.pokemonListBox);
+      final box = await Hive.openBox<String>(CacheConstants.pokemonListBox);
       final cached = box.get(CacheConstants.pokemonListKey);
 
       if (cached == null) {
         throw CacheException('No cached Pokemon list');
       }
 
-      final pokemonList = (cached as List)
-          .map(
-            (json) =>
-                PokemonModel.fromJson(Map<String, dynamic>.from(json as Map)),
-          )
+      // Decode JSON string back to list
+      final jsonList = jsonDecode(cached) as List;
+      final pokemonList = jsonList
+          .map((json) => PokemonModel.fromJson(json as Map<String, dynamic>))
           .toList();
 
       return pokemonList;
@@ -33,9 +34,11 @@ class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
   @override
   Future<void> cachePokemonList(List<PokemonModel> pokemonList) async {
     try {
-      final box = await Hive.openBox<dynamic>(CacheConstants.pokemonListBox);
+      final box = await Hive.openBox<String>(CacheConstants.pokemonListBox);
       final jsonList = pokemonList.map((p) => p.toJson()).toList();
-      await box.put(CacheConstants.pokemonListKey, jsonList);
+      // Convert to JSON string for safe storage
+      final jsonString = jsonEncode(jsonList);
+      await box.put(CacheConstants.pokemonListKey, jsonString);
     } catch (e) {
       throw CacheException('Failed to cache Pokemon list: $e');
     }
@@ -44,14 +47,16 @@ class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
   @override
   Future<PokemonModel> getCachedPokemonDetail(String idOrName) async {
     try {
-      final box = await Hive.openBox<dynamic>(CacheConstants.pokemonDetailBox);
+      final box = await Hive.openBox<String>(CacheConstants.pokemonDetailBox);
       final cached = box.get(idOrName);
 
       if (cached == null) {
         throw CacheException('No cached Pokemon detail for: $idOrName');
       }
 
-      return PokemonModel.fromJson(Map<String, dynamic>.from(cached as Map));
+      // Decode JSON string
+      final json = jsonDecode(cached) as Map<String, dynamic>;
+      return PokemonModel.fromJson(json);
     } catch (e) {
       throw CacheException('Failed to load cached detail: $e');
     }
@@ -60,12 +65,13 @@ class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
   @override
   Future<void> cachePokemonDetail(PokemonModel pokemon) async {
     try {
-      final box = await Hive.openBox<dynamic>(CacheConstants.pokemonDetailBox);
+      final box = await Hive.openBox<String>(CacheConstants.pokemonDetailBox);
       final json = pokemon.toJson();
+      final jsonString = jsonEncode(json);
 
       // Cache by both ID and name for flexible lookup
-      await box.put(pokemon.id.toString(), json);
-      await box.put(pokemon.name, json);
+      await box.put(pokemon.id.toString(), jsonString);
+      await box.put(pokemon.name, jsonString);
     } catch (e) {
       throw CacheException('Failed to cache Pokemon detail: $e');
     }
@@ -74,14 +80,15 @@ class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
   @override
   Future<void> addFavorite(int pokemonId) async {
     try {
-      final box = await Hive.openBox<dynamic>(CacheConstants.favoritesBox);
-      final favorites = List<int>.from(
-        (box.get(CacheConstants.favoritesKey) as List?) ?? [],
-      );
+      final box = await Hive.openBox<String>(CacheConstants.favoritesBox);
+      final favoritesJson = box.get(CacheConstants.favoritesKey);
+      final favorites = favoritesJson != null
+          ? List<int>.from(jsonDecode(favoritesJson) as List)
+          : <int>[];
 
       if (!favorites.contains(pokemonId)) {
         favorites.add(pokemonId);
-        await box.put(CacheConstants.favoritesKey, favorites);
+        await box.put(CacheConstants.favoritesKey, jsonEncode(favorites));
       }
     } catch (e) {
       throw CacheException('Failed to add favorite: $e');
@@ -91,13 +98,14 @@ class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
   @override
   Future<void> removeFavorite(int pokemonId) async {
     try {
-      final box = await Hive.openBox<dynamic>(CacheConstants.favoritesBox);
-      final favorites = List<int>.from(
-        (box.get(CacheConstants.favoritesKey) as List?) ?? [],
-      );
+      final box = await Hive.openBox<String>(CacheConstants.favoritesBox);
+      final favoritesJson = box.get(CacheConstants.favoritesKey);
+      final favorites = favoritesJson != null
+          ? List<int>.from(jsonDecode(favoritesJson) as List)
+          : <int>[];
 
       favorites.remove(pokemonId);
-      await box.put(CacheConstants.favoritesKey, favorites);
+      await box.put(CacheConstants.favoritesKey, jsonEncode(favorites));
     } catch (e) {
       throw CacheException('Failed to remove favorite: $e');
     }
@@ -106,10 +114,11 @@ class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
   @override
   Future<List<int>> getFavoriteIds() async {
     try {
-      final box = await Hive.openBox<dynamic>(CacheConstants.favoritesBox);
-      final favorites = List<int>.from(
-        (box.get(CacheConstants.favoritesKey) as List?) ?? [],
-      );
+      final box = await Hive.openBox<String>(CacheConstants.favoritesBox);
+      final favoritesJson = box.get(CacheConstants.favoritesKey);
+      final favorites = favoritesJson != null
+          ? List<int>.from(jsonDecode(favoritesJson) as List)
+          : <int>[];
       return favorites;
     } catch (e) {
       throw CacheException('Failed to load favorites: $e');

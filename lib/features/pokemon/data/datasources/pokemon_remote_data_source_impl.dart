@@ -8,9 +8,10 @@ import 'package:poke_friendly/features/pokemon/data/models/pokemon_model.dart';
 
 @LazySingleton(as: PokemonRemoteDataSource)
 class PokemonRemoteDataSourceImpl implements PokemonRemoteDataSource {
-  final Dio dio;
 
   PokemonRemoteDataSourceImpl(this.dio);
+  
+  final Dio dio;
 
   @override
   Future<List<PokemonModel>> getPokemonList({
@@ -18,34 +19,46 @@ class PokemonRemoteDataSourceImpl implements PokemonRemoteDataSource {
     required int offset,
   }) async {
     try {
-      final response = await dio.get(
+      final response = await dio.get<Map<String, dynamic>>(
         ApiConstants.pokemonEndpoint,
         queryParameters: {'limit': limit, 'offset': offset},
       );
 
       if (response.statusCode == 200) {
         final listResponse = PokemonListResponseModel.fromJson(
-          response.data as Map<String, dynamic>,
+          response.data!,
         );
 
         // PokéAPI returns only URLs in list endpoint
-        // We need to fetch details for each Pokemon
-        final detailsFutures = listResponse.results.map((result) async {
-          try {
-            final detailResponse = await dio.get(result.url);
-            return PokemonModel.fromJson(
-              detailResponse.data as Map<String, dynamic>,
-            );
-          } catch (e) {
-            // If individual fetch fails, skip this Pokemon
-            return null;
-          }
-        }).toList();
+        // Fetch details in batches to avoid memory issues
+        const batchSize = 5;
+        final allPokemon = <PokemonModel>[];
 
-        final pokemonList = await Future.wait(detailsFutures);
+        for (var i = 0; i < listResponse.results.length; i += batchSize) {
+          final end = (i + batchSize < listResponse.results.length)
+              ? i + batchSize
+              : listResponse.results.length;
+          final batch = listResponse.results.sublist(i, end);
 
-        // Filter out nulls (failed fetches)
-        return pokemonList.whereType<PokemonModel>().toList();
+          final batchFutures = batch.map((result) async {
+            try {
+              final detailResponse = await dio.get<Map<String, dynamic>>(
+                result.url,
+              );
+              return PokemonModel.fromJson(
+                detailResponse.data!,
+              );
+            } catch (e) {
+              // If individual fetch fails, skip this Pokemon
+              return null;
+            }
+          }).toList();
+
+          final batchResults = await Future.wait(batchFutures);
+          allPokemon.addAll(batchResults.whereType<PokemonModel>());
+        }
+
+        return allPokemon;
       } else {
         throw ServerException('Failed to load Pokemon list');
       }
@@ -55,7 +68,7 @@ class PokemonRemoteDataSourceImpl implements PokemonRemoteDataSource {
           e.type == DioExceptionType.sendTimeout) {
         throw NetworkException('Connection timeout');
       } else if (e.type == DioExceptionType.connectionError) {
-        throw NetworkException('No internet connection');
+        throw NetworkException();
       } else if (e.response?.statusCode == 404) {
         throw NotFoundException('Pokemon list not found');
       } else {
@@ -69,12 +82,12 @@ class PokemonRemoteDataSourceImpl implements PokemonRemoteDataSource {
   @override
   Future<PokemonModel> getPokemonDetail({required String idOrName}) async {
     try {
-      final response = await dio.get(
+      final response = await dio.get<Map<String, dynamic>>(
         '${ApiConstants.pokemonEndpoint}/$idOrName',
       );
 
       if (response.statusCode == 200) {
-        return PokemonModel.fromJson(response.data as Map<String, dynamic>);
+        return PokemonModel.fromJson(response.data!);
       } else {
         throw ServerException('Failed to load Pokemon detail');
       }
@@ -84,7 +97,7 @@ class PokemonRemoteDataSourceImpl implements PokemonRemoteDataSource {
           e.type == DioExceptionType.sendTimeout) {
         throw NetworkException('Connection timeout');
       } else if (e.type == DioExceptionType.connectionError) {
-        throw NetworkException('No internet connection');
+        throw NetworkException();
       } else if (e.response?.statusCode == 404) {
         throw NotFoundException('Pokemon not found: $idOrName');
       } else {
