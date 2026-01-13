@@ -44,62 +44,50 @@ import '../network/network_info.dart' as _i932;
 import '../network/network_info_impl.dart' as _i865;
 
 extension GetItInjectableX on _i174.GetIt {
-  // initializes the registration of main-scope dependencies inside of GetIt
+// initializes the registration of main-scope dependencies inside of GetIt
   _i174.GetIt init({
     String? environment,
     _i526.EnvironmentFilter? environmentFilter,
   }) {
-    final gh = _i526.GetItHelper(this, environment, environmentFilter);
+    final gh = _i526.GetItHelper(
+      this,
+      environment,
+      environmentFilter,
+    );
     gh.lazySingleton<_i231.PokemonLocalDataSource>(
-      () => _i331.PokemonLocalDataSourceImpl(),
-    );
+        () => _i331.PokemonLocalDataSourceImpl());
     gh.lazySingleton<_i793.PokemonRemoteDataSource>(
-      () => _i510.PokemonRemoteDataSourceImpl(gh<_i361.Dio>()),
-    );
+        () => _i510.PokemonRemoteDataSourceImpl(gh<_i361.Dio>()));
     gh.lazySingleton<_i932.NetworkInfo>(
-      () => _i865.NetworkInfoImpl(gh<_i895.Connectivity>()),
-    );
-    gh.lazySingleton<_i837.PokemonRepository>(
-      () => _i587.PokemonRepositoryImpl(
-        remoteDataSource: gh<_i793.PokemonRemoteDataSource>(),
-        localDataSource: gh<_i231.PokemonLocalDataSource>(),
-        networkInfo: gh<_i932.NetworkInfo>(),
-      ),
-    );
+        () => _i865.NetworkInfoImpl(gh<_i895.Connectivity>()));
+    gh.lazySingleton<_i837.PokemonRepository>(() => _i587.PokemonRepositoryImpl(
+          remoteDataSource: gh<_i793.PokemonRemoteDataSource>(),
+          localDataSource: gh<_i231.PokemonLocalDataSource>(),
+          networkInfo: gh<_i932.NetworkInfo>(),
+        ));
     gh.lazySingleton<_i58.CheckFavorite>(
-      () => _i58.CheckFavorite(gh<_i837.PokemonRepository>()),
-    );
+        () => _i58.CheckFavorite(gh<_i837.PokemonRepository>()));
     gh.lazySingleton<_i415.GetFavorites>(
-      () => _i415.GetFavorites(gh<_i837.PokemonRepository>()),
-    );
+        () => _i415.GetFavorites(gh<_i837.PokemonRepository>()));
     gh.lazySingleton<_i752.GetPokemonDetail>(
-      () => _i752.GetPokemonDetail(gh<_i837.PokemonRepository>()),
-    );
+        () => _i752.GetPokemonDetail(gh<_i837.PokemonRepository>()));
     gh.lazySingleton<_i445.GetPokemonList>(
-      () => _i445.GetPokemonList(gh<_i837.PokemonRepository>()),
-    );
+        () => _i445.GetPokemonList(gh<_i837.PokemonRepository>()));
     gh.lazySingleton<_i746.SearchPokemon>(
-      () => _i746.SearchPokemon(gh<_i837.PokemonRepository>()),
-    );
+        () => _i746.SearchPokemon(gh<_i837.PokemonRepository>()));
     gh.lazySingleton<_i486.ToggleFavorite>(
-      () => _i486.ToggleFavorite(gh<_i837.PokemonRepository>()),
-    );
-    gh.factory<_i1043.PokemonDetailBloc>(
-      () => _i1043.PokemonDetailBloc(
-        getPokemonDetail: gh<_i752.GetPokemonDetail>(),
-        toggleFavorite: gh<_i486.ToggleFavorite>(),
-        checkFavorite: gh<_i58.CheckFavorite>(),
-      ),
-    );
+        () => _i486.ToggleFavorite(gh<_i837.PokemonRepository>()));
+    gh.factory<_i1043.PokemonDetailBloc>(() => _i1043.PokemonDetailBloc(
+          getPokemonDetail: gh<_i752.GetPokemonDetail>(),
+          toggleFavorite: gh<_i486.ToggleFavorite>(),
+          checkFavorite: gh<_i58.CheckFavorite>(),
+        ));
     gh.factory<_i643.FavoritesBloc>(
-      () => _i643.FavoritesBloc(getFavorites: gh<_i415.GetFavorites>()),
-    );
-    gh.factory<_i169.PokemonSearchBloc>(
-      () => _i169.PokemonSearchBloc(searchPokemon: gh<_i746.SearchPokemon>()),
-    );
-    gh.factory<_i186.PokemonListBloc>(
-      () => _i186.PokemonListBloc(getPokemonList: gh<_i445.GetPokemonList>()),
-    );
+        () => _i643.FavoritesBloc(getFavorites: gh<_i415.GetFavorites>()));
+    gh.factory<_i169.PokemonSearchBloc>(() =>
+        _i169.PokemonSearchBloc(searchPokemon: gh<_i746.SearchPokemon>()));
+    gh.factory<_i186.PokemonListBloc>(() =>
+        _i186.PokemonListBloc(getPokemonList: gh<_i445.GetPokemonList>()));
     return this;
   }
 }

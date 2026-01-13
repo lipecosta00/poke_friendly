@@ -11,12 +11,13 @@ part 'favorites_state.dart';
 /// BLoC for managing favorites list
 @injectable
 class FavoritesBloc extends Bloc<FavoritesEvent, FavoritesState> {
-  final GetFavorites getFavorites;
 
   FavoritesBloc({required this.getFavorites}) : super(FavoritesInitial()) {
     on<LoadFavoritesEvent>(_onLoadFavorites);
     on<RefreshFavoritesEvent>(_onRefreshFavorites);
   }
+  
+  final GetFavorites getFavorites;
 
   Future<void> _onLoadFavorites(
     LoadFavoritesEvent event,
